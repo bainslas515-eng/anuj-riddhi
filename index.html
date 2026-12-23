@@ -98,6 +98,7 @@ button{font:inherit;cursor:pointer}
 <button id="play" class="ctl" type="button" aria-label="स्लाइड रोकें"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path id="playIcon" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
 <button id="music" class="ctl" type="button" aria-label="संगीत बंद करें"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 3v11.6A3.5 3.5 0 1 0 11 18V8h7V3H9z"/></svg></button>
 <nav class="dots" id="dots" aria-label="स्लाइड"></nav>
+<audio id="song" src="music.mp3" loop preload="auto"></audio>
 
 <main>
   <section class="sc" aria-label="अनुज संग रिद्धि" style="--img:url(img/names.jpg);--bg:#efe9da">
@@ -207,22 +208,11 @@ $('play').addEventListener('click',()=>{if(auto)stopAuto();else{if(cur>=secs.len
 ['touchstart','wheel'].forEach(ev=>addEventListener(ev,e=>{if(auto&&!e.target.closest('.ctl'))stopAuto()},{passive:true}));
 addEventListener('keydown',e=>{if(auto&&['ArrowDown','ArrowUp','PageDown','PageUp',' '].includes(e.key))stopAuto()});
 
-/* soft music made in the browser */
-let ctx=null,master=null,playing=false,timer=null,next=0;
-const SA=220,ratio={S:1,R:9/8,G:5/4,M:4/3,P:3/2,D:5/3,N:15/8,S2:2};
-const phrase=[['S2',1],['N',1],['D',1],['P',1],['G',2],['P',1],['D',1],['P',2],['M',1],['G',1],['R',2],['S',2],['G',1],['P',1],['D',1],['S2',1],['R',1],['S2',1],['N',1],['D',1],['P',2],['G',1],['R',1],['S',4]];
-function pluck(f,t,d,v){const o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(g);g.connect(master);o.start(t);o.stop(t+d+.05)}
-function drum(t,v){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(55,t+.2);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0005,t+.3);o.connect(g);g.connect(master);o.start(t);o.stop(t+.35)}
-function flute(f,t,d){const o=ctx.createOscillator(),g=ctx.createGain(),v=ctx.createOscillator(),vg=ctx.createGain();o.frequency.value=f;v.frequency.value=5;vg.gain.value=f*.006;v.connect(vg);vg.connect(o.frequency);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.1,t+.12);g.gain.setValueAtTime(.1,t+d*.75);g.gain.linearRampToValueAtTime(0,t+d);o.connect(g);g.connect(master);o.start(t);v.start(t);o.stop(t+d+.1);v.stop(t+d+.1)}
-function schedule(){const b=.42;while(next<ctx.currentTime+4){const t=next;for(let j=0;j<8;j++){pluck(j%4?SA*.75:SA/2,t+j*b,b*3,.05);drum(t+j*b,j%2?.08:.16)}
-  next=t+b*8}}
-let fi=0,fnext=0;
-function melody(){const b=.42;while(fnext<ctx.currentTime+4){const [n,k]=phrase[fi%phrase.length];flute(SA*2*ratio[n],fnext,k*b*.95);fnext+=k*b;fi++}}
-function reverb(){const len=ctx.sampleRate*2.5,buf=ctx.createBuffer(2,len,ctx.sampleRate);for(let c=0;c<2;c++){const d=buf.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.5)}const r=ctx.createConvolver();r.buffer=buf;return r}
+/* the song from Sahil's own video */
+const song=$('song');let playing=false;
 function setMusic(){const b=$('music');b.classList.toggle('on',playing);b.setAttribute('aria-label',playing?'संगीत बंद करें':'संगीत चलाएँ')}
-function musicOn(){try{if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=.5;const r=reverb(),w=ctx.createGain();w.gain.value=.3;master.connect(ctx.destination);master.connect(r);r.connect(w);w.connect(ctx.destination)}
-  ctx.resume();next=fnext=ctx.currentTime+.1;schedule();melody();clearInterval(timer);timer=setInterval(()=>{schedule();melody()},800);playing=true}catch(e){playing=false}setMusic()}
-function musicOff(){clearInterval(timer);if(ctx)ctx.suspend();playing=false;setMusic()}
+function musicOn(){try{song.volume=.9;const p=song.play();playing=true;if(p&&p.catch)p.catch(()=>{playing=false;setMusic()})}catch(e){playing=false}setMusic()}
+function musicOff(){song.pause();playing=false;setMusic()}
 $('music').addEventListener('click',()=>playing?musicOff():musicOn());
 
 function petals(n){if(calm)return;for(let i=0;i<n;i++){const p=document.createElement('div');p.className='petal';p.style.left=Math.random()*100+'vw';p.style.setProperty('--x',(Math.random()*120-60)+'px');p.style.animationDuration=(6+Math.random()*5)+'s';p.style.animationDelay=(Math.random()*3)+'s';p.addEventListener('animationend',()=>p.remove());document.body.appendChild(p)}}
